@@ -17,6 +17,7 @@ workflows:
       - name: تثبيت الحزم وتجهيز الملفات
         script: |
           npm install
+          npm install @capgo/capacitor-native-biometric@^7 --no-save || echo 'تخطّي إضافة Face ID'
           npm run build
       - name: إنشاء مشروع iOS
         script: |
@@ -37,6 +38,8 @@ workflows:
           /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string اتصال سريع يحتاج الكاميرا عشان تصوّر صورة للاسم" $PLIST || true
           /usr/libexec/PlistBuddy -c "Delete :NSContactsUsageDescription" $PLIST || true
           /usr/libexec/PlistBuddy -c "Add :NSContactsUsageDescription string اتصال سريع يقرأ جهات الاتصال بس عشان تختار الأسماء اللي تبي تضيفها، وما يرسلها لأي مكان" $PLIST
+          /usr/libexec/PlistBuddy -c "Delete :NSFaceIDUsageDescription" $PLIST || true
+          /usr/libexec/PlistBuddy -c "Add :NSFaceIDUsageDescription string اتصال سريع يستخدم Face ID عشان يفتح الخزنة السرّية" $PLIST
           /usr/libexec/PlistBuddy -c "Add :LSApplicationQueriesSchemes array" $PLIST || true
           /usr/libexec/PlistBuddy -c "Add :LSApplicationQueriesSchemes:0 string whatsapp" $PLIST || true
           /usr/libexec/PlistBuddy -c "Set :CFBundleDevelopmentRegion ar" $PLIST || true

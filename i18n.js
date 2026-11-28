@@ -58,6 +58,8 @@ const I18N={
   'الآن':'now','أمس':'yesterday','الذاكرة ممتلئة — جرّب صورة أصغر':'Storage is full — try a smaller photo',
   'اتصال سريع برو':'Speed Dial Pro','عندك برو 👑':'You have Pro 👑','مفعّل — شكراً لدعمك ❤️':'Active — thanks for your support ❤️',
   'أسماء بلا حدود وكل الخطوط — مرة وحدة للأبد':'Unlimited names & all fonts — once, forever','الخطوط الإضافية من مميزات برو.':'Extra fonts are a Pro feature.',
+  'الخزنة السرّية من مميزات برو.':'The secret vault is a Pro feature.','نقل إلى الخزنة السرّية':'Move to secret vault','يختفي تماماً من الصفحات وإعادة الاتصال':'Disappears completely from pages and Recent','يختفي تماماً من الصفحات وإعادة الاتصال · 👑 برو':'Disappears completely from pages and Recent · 👑 Pro','بينتقل للخزنة بعد الحفظ':'Will move to the vault after saving','بيرجع للصفحات بعد الحفظ':'Will return to pages after saving','انحفظ في الخزنة 🔐':'Saved in the vault 🔐','الخزنة السرّية':'Secret vault','🔐 الخزنة السرّية':'🔐 Secret vault','الخزنة فاضية':'The vault is empty','قفل الخزنة':'Lock vault','فهمت':'Got it','افتح الخزنة':'Open the vault',
+  'الاسم اختفى تماماً من الصفحات وإعادة الاتصال.':'The contact is now completely hidden from pages and Recent.','عشان تفتح الخزنة: ':'To open the vault: ','اضغط مطوّلاً على اسم الصفحة':'long-press the page title',' فوق.':' at the top.',
   'إخفاء كل اسم بروحه من مميزات برو.':'Hiding individual contacts is a Pro feature.','إخفاء هذا الاسم':'Hide this contact','يظهر «••••» بدل الاسم والصورة':'Shows «••••» instead of name and photo','يظهر «••••» بدل الاسم والصورة · 👑 برو':'Shows «••••» instead of name and photo · 👑 Pro','👁 إظهار':'👁 Show','بيتخفى هذا الاسم بعد الحفظ':'This contact will be hidden after saving','الاسم بيظهر بعد الحفظ':'This contact will be shown after saving',
   'استرجاع المشتريات':'Restore purchases','لاحقاً':'Later','جارٍ الشراء…':'Purchasing…','اشترِ برو':'Buy Pro','جارٍ استرجاع المشتريات…':'Restoring purchases…',
   'ما لقينا شراء على هذا الحساب':'No purchase found on this account','المتجر مو جاهز، جرّب بعد لحظات':'Store isn’t ready, try again in a moment','ما تمت العملية':'Purchase didn’t complete',
@@ -65,6 +67,7 @@ const I18N={
   'اللغة':'Language','رجوع':'Back','عام':'General','لون':'Color','English':'English','العربية':'العربية'
 };
 const I18N_RX=[
+  [/^(\d+) (اسم|أسماء) — ما تظهر في أي مكان ثاني$/,(m,n)=>n+(n==='1'?' contact':' contacts')+' — not shown anywhere else'],
   [/^(\d+) (اسم|أسماء)$/,(m,n)=>`${n} ${n==1?'name':'names'}`],
   [/^قبل (\d+) د$/,(m,n)=>`${n}m ago`],[/^قبل (\d+) س$/,(m,n)=>`${n}h ago`],[/^قبل (\d+) أيام$/,(m,n)=>`${n}d ago`],
   [/^آخر نسخة: (.+)$/,(m,a)=>`Last backup: ${trCore(a)||a}`],

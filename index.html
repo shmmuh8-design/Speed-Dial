@@ -42,6 +42,7 @@ button{font-family:var(--body)}
 .gbtn.on{background:#fff;color:#14203a}
 .gbtn svg{width:20px;height:20px;fill:currentColor}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:22px 6px}
+.vgrid{margin:14px 0 6px}.vgrid .nm{color:var(--ink)!important;text-shadow:none!important}.vgrid .add .av{color:var(--ink);border-color:var(--line)}
 .tile{all:unset;display:flex;flex-direction:column;align-items:center;gap:7px;cursor:pointer;position:relative;min-width:0;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .av{width:100%;max-width:none;aspect-ratio:1;border-radius:var(--avr,50%);display:grid;place-items:center;color:#fff;font:700 1.9rem var(--display);background-size:cover;background-position:center;box-shadow:0 5px 14px rgba(0,0,0,.25);transition:transform .15s;border:2px solid rgba(255,255,255,.35)}
 .tile:active .av{transform:scale(.92)}
@@ -211,6 +212,7 @@ const NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNative
 const PL=n=>NATIVE&&Capacitor.Plugins&&Capacitor.Plugins[n];
 const PRO_ID="com.salemaljabri.speeddial.Lifetime",FREE_MAX=20;
 const EULA="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/";
+var VOPEN=false;
 var PRO={on:!NATIVE,ready:false,price:"",busy:false};
 try{if(NATIVE)PRO.on=localStorage.getItem("sd.pro")==="1"}catch(e){}
 const isPro=()=>!!PRO.on;
@@ -236,8 +238,8 @@ function proSheet(why){
   const E=window.LANG==="en";
   open(`<div style="text-align:center"><div style="font-size:3rem">👑</div><b style="font-family:var(--display);font-size:1.35rem;display:block">اتصال سريع برو</b>
    <p class="note" style="font-size:.95rem">${why?esc(why)+"<br>":""}${E?"Pay <b>once</b> and it’s yours forever. No monthly subscription.":"ادفع <b>مرة وحدة بس</b>، ويبقى معك للأبد. بدون اشتراك شهري."}</p></div>
-   <div class="card" style="padding:6px 14px;line-height:2.2">${E?`✅ <b>Unlimited</b> names (free: up to ${FREE_MAX})<br>✅ All Arabic <b>fonts</b><br>🔒 <b>Hide</b> any contact you choose<br>✅ All future updates included<br>❤️ Support an Omani app`
-     :`✅ أسماء <b>بلا حدود</b> (المجاني لين ${FREE_MAX} اسم)<br>✅ كل <b>الخطوط</b> العربية<br>🔒 <b>إخفاء</b> أي اسم تختاره مع صورته<br>✅ كل التحديثات الجاية مجاناً<br>❤️ تدعم تطبيق عُماني`}</div>
+   <div class="card" style="padding:6px 14px;line-height:2.2">${E?`✅ <b>Unlimited</b> names (free: up to ${FREE_MAX})<br>✅ All Arabic <b>fonts</b><br>🔐 Secret <b>vault</b> — hidden contacts leave no trace<br>✅ All future updates included<br>❤️ Support an Omani app`
+     :`✅ أسماء <b>بلا حدود</b> (المجاني لين ${FREE_MAX} اسم)<br>✅ كل <b>الخطوط</b> العربية<br>🔐 <b>خزنة سرّية</b> — أسماء تختفي بدون أي أثر<br>✅ كل التحديثات الجاية مجاناً<br>❤️ تدعم تطبيق عُماني`}</div>
    <div class="row"><button class="btn pri" type="button" id="pBuy" ${PRO.busy?"disabled":""}>${PRO.busy?"جارٍ الشراء…":"اشترِ برو"+(PRO.price?" — "+PRO.price:"")}</button></div>
    <div class="row"><button class="btn" type="button" id="pRes">استرجاع المشتريات</button><button class="btn" type="button" id="cn">لاحقاً</button></div>
    <p class="note" style="text-align:center;font-size:.75rem">${E?"One-time purchase on your Apple account":"شراء لمرة وحدة على حساب آبل حقك"} · <a href="https://techlights.app/speeddial/privacy.html" target="_blank">${E?"Privacy":"الخصوصية"}</a> · <a href="${EULA}" target="_blank">${E?"Terms of Use":"شروط الاستخدام"}</a></p>`);
@@ -279,7 +281,8 @@ function bgCss(p,type){type=type||p.bg;const c=p.color;
 const BGS=[["grad","تدرج"],["solid","لون سادة"],["dots","نقاط"],["glow","توهج"],["night","ليلي"],["img","صورة"]];
 const PERSON='<svg viewBox="0 0 24 24" style="width:46%;height:46%;fill:currentColor;opacity:.9"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4 0-8 2-8 5v2h16v-2c0-3-4-5-8-5z"/></svg>';
 const hid=()=>!!(S.ui||{}).hide;
-const isHid=c=>hid()||!!(c&&c.priv&&isPro());
+const isHid=c=>hid();
+const vlt=c=>!!(c&&c.priv&&isPro());
 const nm=c=>isHid(c)?"••••":esc(c.name);
 const LOCK='<svg viewBox="0 0 24 24" style="width:12px;height:12px;fill:currentColor;vertical-align:-1px"><path d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2zm-7-2a2 2 0 1 1 4 0v2h-4z"/></svg>';
 function avatar(c,show){const m=isHid(c)&&!show;
@@ -302,10 +305,10 @@ function waNum(v){let d=String(v||"").replace(/\D/g,"").replace(/^00/,"");if(d.l
 function openWA(url){const n=url.replace(/\D/g,"");location.href="whatsapp://send?phone="+n;setTimeout(()=>{if(!document.hidden)location.href="https://wa.me/"+n},1500)}
 function linkFor(c,k){const val=valOf(c,k);return val?SVC[k].u(val):""}
 function ago(t){const m=Math.floor((Date.now()-t)/60000);if(m<1)return"الآن";if(m<60)return"قبل "+m+" د";const h=Math.floor(m/60);if(h<24)return"قبل "+h+" س";const d=Math.floor(h/24);return d===1?"أمس":"قبل "+d+" أيام"}
-function logUse(c,k){S.recent=(S.recent||[]).filter(r=>!(r.id===c.id&&r.k===k));S.recent.unshift({id:c.id,k,t:Date.now()});S.recent=S.recent.slice(0,12);save()}
+function logUse(c,k){if(vlt(c))return;S.recent=(S.recent||[]).filter(r=>!(r.id===c.id&&r.k===k));S.recent.unshift({id:c.id,k,t:Date.now()});S.recent=S.recent.slice(0,12);save()}
 function redialBox(){
   if((S.ui||{}).redial===false)return"";
-  const items=(S.recent||[]).map(r=>({r,c:S.contacts.find(x=>x.id===r.id)})).filter(x=>x.c&&linkFor(x.c,x.r.k));
+  const items=(S.recent||[]).map(r=>({r,c:S.contacts.find(x=>x.id===r.id)})).filter(x=>x.c&&!vlt(x.c)&&linkFor(x.c,x.r.k));
   if(!items.length)return`<div class="rd"><div class="rdh"><span>${REDIAL} إعادة الاتصال</span></div><p class="rdempty">آخر من تواصلت معهم يظهرون هنا للاتصال بضغطة وحدة</p></div>`;
   return`<div class="rd"><div class="rdh"><span>${REDIAL} إعادة الاتصال</span><button type="button" class="rdclr" data-act="rdclr">مسح</button></div>
    <div class="rdl">${items.map(({r,c})=>{const s=SVC[r.k];return`<a class="rdi" href="${esc(linkFor(c,r.k))}" target="${r.k==="call"||r.k==="sms"?"_self":"_blank"}" rel="noopener" data-rid="${c.id}" data-rk="${r.k}">
@@ -317,13 +320,13 @@ const REDIAL='<svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H
 function render(keep){
   const sl=pager.scrollLeft;
   pager.innerHTML=S.pages.map((p,pi)=>{
-    const list=S.contacts.filter(c=>c.page===p.id);
+    const list=S.contacts.filter(c=>c.page===p.id&&!vlt(c));
     return`<section class="page${edit?" editing":""}" data-p="${pi}" style="${bgCss(p)}"><div class="pin">
-     <div class="top"><h2>${esc(p.name)}<small>${list.length} ${list.length===1?"اسم":"أسماء"}</small></h2>
+     <div class="top"><h2 data-vault>${esc(p.name)}<small>${list.length} ${list.length===1?"اسم":"أسماء"}</small></h2>
       <div class="tools"><button class="gbtn" type="button" data-act="rename" aria-label="تغيير اسم الصفحة">${PEN}</button><button class="gbtn${edit?" on":""}" type="button" data-act="edit">${edit?"تم":"تعديل"}</button><button class="gbtn${hid()?" on":""}" type="button" data-act="hide" aria-label="إخفاء الأسماء">${hid()?EYEOFF:EYE}</button><button class="gbtn" type="button" data-act="set" aria-label="الإعدادات">${GEAR}</button></div></div>
      ${redialBox()}
      ${pi===0&&S.contacts.some(c=>!c.ex)&&(!S.lastBk||Date.now()-S.lastBk>7*864e5)?'<button type="button" class="rd" data-act="set" style="all:unset;display:block;cursor:pointer;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.2);border-radius:16px;padding:10px 14px;margin-bottom:18px;font-size:.82rem;font-weight:600">☁️ احفظ نسخة من أسماءك في Google Drive — اضغط هنا</button>':""}
-     <div class="grid">${list.map(c=>`<button class="tile" type="button" data-c="${c.id}">${avatar(c)}<span class="nm" data-raw>${c.priv&&isPro()&&!hid()?LOCK+" ":""}${nm(c)}</span></button>`).join("")}
+     <div class="grid">${list.map(c=>`<button class="tile" type="button" data-c="${c.id}">${avatar(c)}<span class="nm" data-raw>${nm(c)}</span></button>`).join("")}
       <button class="tile add" type="button" data-add="${p.id}"><div class="av">+</div><span class="nm">إضافة</span></button></div>
      ${list.some(c=>c.ex)?'<p class="empty">الأسماء الموجودة أمثلة — اضغط «تعديل» لتغييرها أو حذفها</p>':""}
      ${!list.length?'<p class="empty">الصفحة فارغة — اضغط + لإضافة أول اسم</p>':""}
@@ -368,12 +371,12 @@ pager.addEventListener("pointerdown",e=>{longFired=false;clearTimeout(pressT);co
 
 /* ---------- sheets ---------- */
 function open(html){layer.innerHTML=`<div class="scrim"><div class="sheet" role="dialog">${html}</div></div>`;layer.querySelector(".scrim").onclick=e=>{if(e.target.classList.contains("scrim"))close()}}
-function close(){layer.innerHTML=""}
-function sheet(c){
+function close(){layer.innerHTML="";VOPEN=false}
+function sheet(c,inV){
   const opts=ORDER.map(k=>{const s=SVC[k];const val=valOf(c,k);
     const ic=`<span class="ic" style="background:${s.c}${k==="sc"?";color:#111":""}"><svg viewBox="0 0 24 24">${s.i}</svg></span>${s.n}`;
     return val?`<a class="opt" data-k="${k}" href="${esc(s.u(val))}" target="${k==="call"||k==="sms"?"_self":"_blank"}" rel="noopener">${ic}</a>`:`<button type="button" class="opt off" data-miss="${s.n}">${ic}</button>`}).join("");
-  const msk=isHid(c);
+  const msk=isHid(c)&&!inV;
   open(`<div class="who" id="who">${avatar(c,!msk)}<div><b data-raw>${msk?"••••":esc(c.name)}</b><span>${msk?"•••• ••••":esc(c.phone||"بدون رقم")}</span></div>${msk?`<button class="gbtn" type="button" id="rv" style="margin-inline-start:auto;background:rgba(127,127,127,.18);color:inherit">👁 إظهار</button>`:""}</div>
    <div class="opts">${opts}</div>
    <div class="row"><button class="btn" type="button" id="cp">نسخ الرقم</button><button class="btn" type="button" id="ed">تعديل</button></div>`);
@@ -383,8 +386,8 @@ function sheet(c){
   if(msk)$("#rv").onclick=()=>{$("#who").innerHTML=`${avatar(c,1)}<div><b data-raw>${esc(c.name)}</b><span>${esc(c.phone||"بدون رقم")}</span></div>`};
   $("#cp").onclick=()=>{const n=c.phone||"";if(!n)return toast("لا يوجد رقم");(navigator.clipboard?navigator.clipboard.writeText(n):Promise.reject()).then(()=>toast("تم نسخ الرقم"),()=>toast(n))};
 }
-function form(orig,pageId){
-  const c=orig?{...orig}:{id:uid(),name:"",color:Math.floor(Math.random()*AV.length),page:pageId};
+function form(orig,pageId,priv){
+  const c=orig?{...orig}:{id:uid(),name:"",color:Math.floor(Math.random()*AV.length),page:pageId,priv:!!priv};const fromV=VOPEN;
   open(`<form id="f"><b style="font-family:var(--display);font-size:1.2rem;display:block;margin-bottom:10px">${orig?"تعديل الاسم":"اسم جديد"}</b>
    <div class="phbox"><button type="button" class="pav" id="f_av" aria-label="اختيار صورة">${avatar(c,1)}<i>📷</i></button>
     <div class="grow"><button class="btn pri" type="button" id="f_gal">🖼️ صورة من الاستوديو</button><button class="btn" type="button" id="f_nop"${c.photo?"":" hidden"}>حذف الصورة</button></div></div>
@@ -394,7 +397,7 @@ function form(orig,pageId){
    <div class="two">${FIELDS.map(([k,l,p])=>`<div${k==="phone"||k==="wa"?' style="grid-column:1/-1"':""}><label class="l" for="f_${k}">${l}</label><input class="f ltr" id="f_${k}" placeholder="${p}" inputmode="${k==="phone"?"tel":"text"}" value="${esc(c[k])}"></div>`).join("")}</div>
    <label class="l">الخلفية — لون أو تدرّج (إذا ما فيه صورة)</label><div class="colors" id="avc">${AV.map((x,j)=>`<button type="button" data-v="${j}" class="${j===c.color&&c.grad==null&&!c.photo?"sel":""}" style="background:${x}" aria-label="لون ${j+1}"></button>`).join("")}</div>
    <div class="grads" id="avg">${GR.map((x,j)=>`<button type="button" data-g="${j}" class="${j===c.grad&&!c.photo?"sel":""}" style="background:${x}" aria-label="تدرج ${j+1}"></button>`).join("")}</div>
-   <button class="prow" type="button" id="f_priv" style="margin-top:12px;width:100%"><span class="sic" style="background:#3d4a63">🔒</span><span class="grow">إخفاء هذا الاسم<small>يظهر «••••» بدل الاسم والصورة${isPro()?"":" · 👑 برو"}</small></span><span class="chev" id="f_privv">${c.priv&&isPro()?"●":"○"}</span></button>
+   <button class="prow" type="button" id="f_priv" style="margin-top:12px;width:100%"><span class="sic" style="background:#3d4a63">🔐</span><span class="grow">نقل إلى الخزنة السرّية<small>يختفي تماماً من الصفحات وإعادة الاتصال${isPro()?"":" · 👑 برو"}</small></span><span class="chev" id="f_privv">${c.priv&&isPro()?"●":"○"}</span></button>
    <input type="file" id="f_photo" accept="image/*" hidden>
    <div class="row"><button class="btn pri" type="submit">حفظ</button>${orig?`<button class="btn danger" type="button" id="del">حذف</button>`:""}<button class="btn" type="button" id="cn">إلغاء</button></div></form>`);
   const redraw=()=>{$("#f_av .av").outerHTML=avatar(c,1);$("#f_nop").hidden=!c.photo;layer.querySelectorAll("#avc button").forEach(x=>x.classList.toggle("sel",!c.photo&&c.grad==null&&+x.dataset.v===c.color));layer.querySelectorAll("#avg button").forEach(x=>x.classList.toggle("sel",!c.photo&&+x.dataset.g===c.grad))};
@@ -404,14 +407,40 @@ function form(orig,pageId){
   $("#f_nop").onclick=()=>{c.photo="";redraw();toast("تم حذف الصورة")};
   $("#f_photo").onchange=e=>{const file=e.target.files[0];if(file)shrink(file,240,u=>{c.photo=u;redraw();toast("تمت إضافة الصورة")},true)};
   $("#cn").onclick=close;
-  $("#f_priv").onclick=()=>{if(!isPro()){close();return proSheet("إخفاء كل اسم بروحه من مميزات برو.")}c.priv=!c.priv;$("#f_privv").textContent=c.priv?"●":"○";toast(c.priv?"بيتخفى هذا الاسم بعد الحفظ":"الاسم بيظهر بعد الحفظ")};
+  $("#f_priv").onclick=()=>{if(!isPro()){close();return proSheet("الخزنة السرّية من مميزات برو.")}c.priv=!c.priv;$("#f_privv").textContent=c.priv?"●":"○";toast(c.priv?"بينتقل للخزنة بعد الحفظ":"بيرجع للصفحات بعد الحفظ")};
   if(orig)$("#del").onclick=e=>{if(e.target.dataset.sure){S.contacts=S.contacts.filter(x=>x.id!==c.id);save();close();render(true);toast("تم الحذف")}else{e.target.dataset.sure=1;e.target.textContent="تأكيد الحذف"}};
   $("#f_pick").onclick=()=>pickContacts(false,list=>{const x=list[0];if(!x)return;$("#f_name").value=x.name||"";$("#f_phone").value=x.phone||"";if(x.photo){c.photo=x.photo;redraw()}toast("تم جلب "+(x.name||"الجهة"))});
   $("#f").onsubmit=e=>{e.preventDefault();c.name=$("#f_name").value.trim();c.page=$("#f_page").value;
     FIELDS.forEach(([k])=>c[k]=k==="phone"?$("#f_"+k).value.trim():clean($("#f_"+k).value));delete c.ex;
     const i=S.contacts.findIndex(x=>x.id===c.id);if(i<0&&!canAdd(1)){close();return proSheet("وصلت "+FREE_MAX+" اسم في النسخة المجانية.")}if(i<0)S.contacts.push(c);else S.contacts[i]=c;
-    save();close();render(true);toast("تم الحفظ")};
+    const wasV=orig&&orig.priv;save();close();render(true);
+    if(vlt(c)&&!wasV){toast("انحفظ في الخزنة 🔐");setTimeout(()=>vaultHint(),1900)}else toast("تم الحفظ");if(fromV&&vlt(c))setTimeout(vault,350)};
 }
+
+/* ---------- secret vault (Pro) ---------- */
+function vaultHint(){open(`<div style="text-align:center"><div style="font-size:3rem">🔐</div><b style="font-family:var(--display);font-size:1.25rem;display:block">الخزنة السرّية</b>
+  <p class="note" style="font-size:.95rem">الاسم اختفى تماماً من الصفحات وإعادة الاتصال.<br>عشان تفتح الخزنة: <b>اضغط مطوّلاً على اسم الصفحة</b> فوق.</p></div>
+  <div class="row"><button class="btn pri" type="button" id="cn">فهمت</button></div>`);$("#cn").onclick=close}
+async function vaultAuth(){const B=PL("NativeBiometric");if(!B)return true;
+  try{const r=await B.isAvailable();if(!r||!r.isAvailable)return true}catch(e){return true}
+  try{await B.verifyIdentity({reason:"افتح الخزنة",title:"الخزنة السرّية",useFallback:true});return true}catch(e){return false}}
+async function openVault(){if(!isPro())return;if(!(await vaultAuth()))return;vault()}
+function vault(){VOPEN=true;const L=S.contacts.filter(vlt);
+  open(`<b style="font-family:var(--display);font-size:1.25rem;display:block;margin-bottom:4px">🔐 الخزنة السرّية</b>
+   <p class="note" style="margin-top:0">${L.length?L.length+" "+(L.length===1?"اسم":"أسماء")+" — ما تظهر في أي مكان ثاني":"الخزنة فاضية"}</p>
+   <div class="grid vgrid">${L.map(c=>`<button class="tile" type="button" data-v="${c.id}">${avatar(c,1)}<span class="nm" data-raw>${esc(c.name)}</span></button>`).join("")}
+    <button class="tile add" type="button" id="vAdd"><div class="av">+</div><span class="nm">إضافة</span></button></div>
+   <div class="row"><button class="btn" type="button" id="cn">قفل الخزنة</button></div>`);
+  layer.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{const c=S.contacts.find(x=>x.id===b.dataset.v);if(c)sheet(c,1)});
+  $("#vAdd").onclick=()=>{form(null,(S.pages[cur]||S.pages[0]).id,true)};
+  $("#cn").onclick=()=>{VOPEN=false;close()}}
+(function(){let tm=null,sx=0,sy=0;const end=()=>{clearTimeout(tm);tm=null};
+  pager.addEventListener("touchstart",e=>{const h=e.target.closest("[data-vault]");if(!h||!isPro())return;const t=e.touches[0];sx=t.clientX;sy=t.clientY;
+    tm=setTimeout(()=>{tm=null;if(navigator.vibrate)navigator.vibrate(15);openVault()},800)},{passive:true});
+  pager.addEventListener("touchmove",e=>{if(!tm)return;const t=e.touches[0];if(Math.abs(t.clientX-sx)>10||Math.abs(t.clientY-sy)>10)end()},{passive:true});
+  pager.addEventListener("touchend",end);pager.addEventListener("touchcancel",end);
+  pager.addEventListener("contextmenu",e=>{if(e.target.closest("[data-vault]")){e.preventDefault();if(isPro()&&!tm)openVault()}});
+})();
 
 /* ---------- contacts import ---------- */
 function shrinkSrc(src,size,cb){const img=new Image();img.onload=()=>{const cv=document.createElement("canvas"),m=Math.min(img.width,img.height);cv.width=cv.height=size;cv.getContext("2d").drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,size,size);cb(cv.toDataURL("image/jpeg",.78))};img.onerror=()=>cb("");img.src=src}
