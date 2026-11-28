@@ -58,6 +58,7 @@ const I18N={
   'الآن':'now','أمس':'yesterday','الذاكرة ممتلئة — جرّب صورة أصغر':'Storage is full — try a smaller photo',
   'اتصال سريع برو':'Speed Dial Pro','عندك برو 👑':'You have Pro 👑','مفعّل — شكراً لدعمك ❤️':'Active — thanks for your support ❤️',
   'أسماء بلا حدود وكل الخطوط — مرة وحدة للأبد':'Unlimited names & all fonts — once, forever','الخطوط الإضافية من مميزات برو.':'Extra fonts are a Pro feature.',
+  'إخفاء كل اسم بروحه من مميزات برو.':'Hiding individual contacts is a Pro feature.','إخفاء هذا الاسم':'Hide this contact','يظهر «••••» بدل الاسم والصورة':'Shows «••••» instead of name and photo','يظهر «••••» بدل الاسم والصورة · 👑 برو':'Shows «••••» instead of name and photo · 👑 Pro','👁 إظهار':'👁 Show','بيتخفى هذا الاسم بعد الحفظ':'This contact will be hidden after saving','الاسم بيظهر بعد الحفظ':'This contact will be shown after saving',
   'استرجاع المشتريات':'Restore purchases','لاحقاً':'Later','جارٍ الشراء…':'Purchasing…','اشترِ برو':'Buy Pro','جارٍ استرجاع المشتريات…':'Restoring purchases…',
   'ما لقينا شراء على هذا الحساب':'No purchase found on this account','المتجر مو جاهز، جرّب بعد لحظات':'Store isn’t ready, try again in a moment','ما تمت العملية':'Purchase didn’t complete',
   'تعذّر الاتصال بالمتجر':'Couldn’t connect to the App Store','مبروك! صار عندك اتصال سريع برو 👑':'Congrats! You now have Speed Dial Pro 👑',

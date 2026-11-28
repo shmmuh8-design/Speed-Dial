@@ -236,8 +236,8 @@ function proSheet(why){
   const E=window.LANG==="en";
   open(`<div style="text-align:center"><div style="font-size:3rem">👑</div><b style="font-family:var(--display);font-size:1.35rem;display:block">اتصال سريع برو</b>
    <p class="note" style="font-size:.95rem">${why?esc(why)+"<br>":""}${E?"Pay <b>once</b> and it’s yours forever. No monthly subscription.":"ادفع <b>مرة وحدة بس</b>، ويبقى معك للأبد. بدون اشتراك شهري."}</p></div>
-   <div class="card" style="padding:6px 14px;line-height:2.2">${E?`✅ <b>Unlimited</b> names (free: up to ${FREE_MAX})<br>✅ All Arabic <b>fonts</b><br>✅ All future updates included<br>❤️ Support an Omani app`
-     :`✅ أسماء <b>بلا حدود</b> (المجاني لين ${FREE_MAX} اسم)<br>✅ كل <b>الخطوط</b> العربية<br>✅ كل التحديثات الجاية مجاناً<br>❤️ تدعم تطبيق عُماني`}</div>
+   <div class="card" style="padding:6px 14px;line-height:2.2">${E?`✅ <b>Unlimited</b> names (free: up to ${FREE_MAX})<br>✅ All Arabic <b>fonts</b><br>🔒 <b>Hide</b> any contact you choose<br>✅ All future updates included<br>❤️ Support an Omani app`
+     :`✅ أسماء <b>بلا حدود</b> (المجاني لين ${FREE_MAX} اسم)<br>✅ كل <b>الخطوط</b> العربية<br>🔒 <b>إخفاء</b> أي اسم تختاره مع صورته<br>✅ كل التحديثات الجاية مجاناً<br>❤️ تدعم تطبيق عُماني`}</div>
    <div class="row"><button class="btn pri" type="button" id="pBuy" ${PRO.busy?"disabled":""}>${PRO.busy?"جارٍ الشراء…":"اشترِ برو"+(PRO.price?" — "+PRO.price:"")}</button></div>
    <div class="row"><button class="btn" type="button" id="pRes">استرجاع المشتريات</button><button class="btn" type="button" id="cn">لاحقاً</button></div>
    <p class="note" style="text-align:center;font-size:.75rem">${E?"One-time purchase on your Apple account":"شراء لمرة وحدة على حساب آبل حقك"} · <a href="https://techlights.app/speeddial/privacy.html" target="_blank">${E?"Privacy":"الخصوصية"}</a> · <a href="${EULA}" target="_blank">${E?"Terms of Use":"شروط الاستخدام"}</a></p>`);
@@ -279,8 +279,10 @@ function bgCss(p,type){type=type||p.bg;const c=p.color;
 const BGS=[["grad","تدرج"],["solid","لون سادة"],["dots","نقاط"],["glow","توهج"],["night","ليلي"],["img","صورة"]];
 const PERSON='<svg viewBox="0 0 24 24" style="width:46%;height:46%;fill:currentColor;opacity:.9"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4 0-8 2-8 5v2h16v-2c0-3-4-5-8-5z"/></svg>';
 const hid=()=>!!(S.ui||{}).hide;
-const nm=c=>hid()?"••••":esc(c.name);
-function avatar(c,show){const m=hid()&&!show;
+const isHid=c=>hid()||!!(c&&c.priv&&isPro());
+const nm=c=>isHid(c)?"••••":esc(c.name);
+const LOCK='<svg viewBox="0 0 24 24" style="width:12px;height:12px;fill:currentColor;vertical-align:-1px"><path d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2zm-7-2a2 2 0 1 1 4 0v2h-4z"/></svg>';
+function avatar(c,show){const m=isHid(c)&&!show;
   if(c.photo&&!m)return`<div class="av" style="background-image:url('${c.photo}')"></div>`;
   return`<div class="av" style="background:${c.grad!=null&&GR[c.grad]?GR[c.grad]:AV[c.color??0]}">${m?PERSON:esc(ini(c.name))}</div>`}
 function ini(n){n=String(n||"؟").trim().replace(/^(ال|أبو |ابو |أم |ام )/,"");return(n||"؟")[0]}
@@ -321,7 +323,7 @@ function render(keep){
       <div class="tools"><button class="gbtn" type="button" data-act="rename" aria-label="تغيير اسم الصفحة">${PEN}</button><button class="gbtn${edit?" on":""}" type="button" data-act="edit">${edit?"تم":"تعديل"}</button><button class="gbtn${hid()?" on":""}" type="button" data-act="hide" aria-label="إخفاء الأسماء">${hid()?EYEOFF:EYE}</button><button class="gbtn" type="button" data-act="set" aria-label="الإعدادات">${GEAR}</button></div></div>
      ${redialBox()}
      ${pi===0&&S.contacts.some(c=>!c.ex)&&(!S.lastBk||Date.now()-S.lastBk>7*864e5)?'<button type="button" class="rd" data-act="set" style="all:unset;display:block;cursor:pointer;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.2);border-radius:16px;padding:10px 14px;margin-bottom:18px;font-size:.82rem;font-weight:600">☁️ احفظ نسخة من أسماءك في Google Drive — اضغط هنا</button>':""}
-     <div class="grid">${list.map(c=>`<button class="tile" type="button" data-c="${c.id}">${avatar(c)}<span class="nm" data-raw>${nm(c)}</span></button>`).join("")}
+     <div class="grid">${list.map(c=>`<button class="tile" type="button" data-c="${c.id}">${avatar(c)}<span class="nm" data-raw>${c.priv&&isPro()&&!hid()?LOCK+" ":""}${nm(c)}</span></button>`).join("")}
       <button class="tile add" type="button" data-add="${p.id}"><div class="av">+</div><span class="nm">إضافة</span></button></div>
      ${list.some(c=>c.ex)?'<p class="empty">الأسماء الموجودة أمثلة — اضغط «تعديل» لتغييرها أو حذفها</p>':""}
      ${!list.length?'<p class="empty">الصفحة فارغة — اضغط + لإضافة أول اسم</p>':""}
@@ -371,12 +373,14 @@ function sheet(c){
   const opts=ORDER.map(k=>{const s=SVC[k];const val=valOf(c,k);
     const ic=`<span class="ic" style="background:${s.c}${k==="sc"?";color:#111":""}"><svg viewBox="0 0 24 24">${s.i}</svg></span>${s.n}`;
     return val?`<a class="opt" data-k="${k}" href="${esc(s.u(val))}" target="${k==="call"||k==="sms"?"_self":"_blank"}" rel="noopener">${ic}</a>`:`<button type="button" class="opt off" data-miss="${s.n}">${ic}</button>`}).join("");
-  open(`<div class="who">${avatar(c,1)}<div><b data-raw>${esc(c.name)}</b><span>${esc(c.phone||"بدون رقم")}</span></div></div>
+  const msk=isHid(c);
+  open(`<div class="who" id="who">${avatar(c,!msk)}<div><b data-raw>${msk?"••••":esc(c.name)}</b><span>${msk?"•••• ••••":esc(c.phone||"بدون رقم")}</span></div>${msk?`<button class="gbtn" type="button" id="rv" style="margin-inline-start:auto;background:rgba(127,127,127,.18);color:inherit">👁 إظهار</button>`:""}</div>
    <div class="opts">${opts}</div>
    <div class="row"><button class="btn" type="button" id="cp">نسخ الرقم</button><button class="btn" type="button" id="ed">تعديل</button></div>`);
   layer.querySelectorAll("[data-miss]").forEach(b=>b.onclick=()=>toast("أضف حساب "+b.dataset.miss+" من «تعديل»"));
   layer.querySelectorAll("a.opt").forEach(a=>a.addEventListener("click",e=>{const k=a.dataset.k;if(k==="wa"){e.preventDefault();openWA(a.getAttribute("href"))}if(k){logUse(c,k);setTimeout(()=>{close();render(true)},400)}}));
   $("#ed").onclick=()=>form(c);
+  if(msk)$("#rv").onclick=()=>{$("#who").innerHTML=`${avatar(c,1)}<div><b data-raw>${esc(c.name)}</b><span>${esc(c.phone||"بدون رقم")}</span></div>`};
   $("#cp").onclick=()=>{const n=c.phone||"";if(!n)return toast("لا يوجد رقم");(navigator.clipboard?navigator.clipboard.writeText(n):Promise.reject()).then(()=>toast("تم نسخ الرقم"),()=>toast(n))};
 }
 function form(orig,pageId){
@@ -390,6 +394,7 @@ function form(orig,pageId){
    <div class="two">${FIELDS.map(([k,l,p])=>`<div${k==="phone"||k==="wa"?' style="grid-column:1/-1"':""}><label class="l" for="f_${k}">${l}</label><input class="f ltr" id="f_${k}" placeholder="${p}" inputmode="${k==="phone"?"tel":"text"}" value="${esc(c[k])}"></div>`).join("")}</div>
    <label class="l">الخلفية — لون أو تدرّج (إذا ما فيه صورة)</label><div class="colors" id="avc">${AV.map((x,j)=>`<button type="button" data-v="${j}" class="${j===c.color&&c.grad==null&&!c.photo?"sel":""}" style="background:${x}" aria-label="لون ${j+1}"></button>`).join("")}</div>
    <div class="grads" id="avg">${GR.map((x,j)=>`<button type="button" data-g="${j}" class="${j===c.grad&&!c.photo?"sel":""}" style="background:${x}" aria-label="تدرج ${j+1}"></button>`).join("")}</div>
+   <button class="prow" type="button" id="f_priv" style="margin-top:12px;width:100%"><span class="sic" style="background:#3d4a63">🔒</span><span class="grow">إخفاء هذا الاسم<small>يظهر «••••» بدل الاسم والصورة${isPro()?"":" · 👑 برو"}</small></span><span class="chev" id="f_privv">${c.priv&&isPro()?"●":"○"}</span></button>
    <input type="file" id="f_photo" accept="image/*" hidden>
    <div class="row"><button class="btn pri" type="submit">حفظ</button>${orig?`<button class="btn danger" type="button" id="del">حذف</button>`:""}<button class="btn" type="button" id="cn">إلغاء</button></div></form>`);
   const redraw=()=>{$("#f_av .av").outerHTML=avatar(c,1);$("#f_nop").hidden=!c.photo;layer.querySelectorAll("#avc button").forEach(x=>x.classList.toggle("sel",!c.photo&&c.grad==null&&+x.dataset.v===c.color));layer.querySelectorAll("#avg button").forEach(x=>x.classList.toggle("sel",!c.photo&&+x.dataset.g===c.grad))};
@@ -399,6 +404,7 @@ function form(orig,pageId){
   $("#f_nop").onclick=()=>{c.photo="";redraw();toast("تم حذف الصورة")};
   $("#f_photo").onchange=e=>{const file=e.target.files[0];if(file)shrink(file,240,u=>{c.photo=u;redraw();toast("تمت إضافة الصورة")},true)};
   $("#cn").onclick=close;
+  $("#f_priv").onclick=()=>{if(!isPro()){close();return proSheet("إخفاء كل اسم بروحه من مميزات برو.")}c.priv=!c.priv;$("#f_privv").textContent=c.priv?"●":"○";toast(c.priv?"بيتخفى هذا الاسم بعد الحفظ":"الاسم بيظهر بعد الحفظ")};
   if(orig)$("#del").onclick=e=>{if(e.target.dataset.sure){S.contacts=S.contacts.filter(x=>x.id!==c.id);save();close();render(true);toast("تم الحذف")}else{e.target.dataset.sure=1;e.target.textContent="تأكيد الحذف"}};
   $("#f_pick").onclick=()=>pickContacts(false,list=>{const x=list[0];if(!x)return;$("#f_name").value=x.name||"";$("#f_phone").value=x.phone||"";if(x.photo){c.photo=x.photo;redraw()}toast("تم جلب "+(x.name||"الجهة"))});
   $("#f").onsubmit=e=>{e.preventDefault();c.name=$("#f_name").value.trim();c.page=$("#f_page").value;
