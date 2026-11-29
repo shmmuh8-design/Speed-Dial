@@ -64,6 +64,7 @@ workflows:
     artifacts:
       - build/ios/ipa/*.ipa
       - ios-app/build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log     # سجل Xcode الكامل لو فشل البناء
     publishing:
       app_store_connect:
         auth: integration
