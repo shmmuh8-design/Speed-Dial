@@ -12,7 +12,7 @@ workflows:
         distribution_type: app_store
         bundle_identifier: com.salemaljabri.speeddial
       node: 20
-      xcode: 27.1        # تثبيت النسخة (27.2 الجديدة فشل فيها البناء)
+      xcode: 26.6        # Xcode 27 يطيّح التطبيق عند الفتح — نثبت على 26.6 (نفس اللي نجح فيه البناء 8)
     scripts:
       - name: تثبيت الحزم وتجهيز الملفات
         script: |
