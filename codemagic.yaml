@@ -12,7 +12,7 @@ workflows:
         distribution_type: app_store
         bundle_identifier: com.salemaljabri.speeddial
       node: 20
-      xcode: latest
+      xcode: 27.1        # تثبيت النسخة (27.2 الجديدة فشل فيها البناء)
     scripts:
       - name: تثبيت الحزم وتجهيز الملفات
         script: |
