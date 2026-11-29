@@ -17,7 +17,6 @@ workflows:
       - name: تثبيت الحزم وتجهيز الملفات
         script: |
           npm install
-          npm install @capgo/capacitor-native-biometric@^7 --no-save || echo 'تخطّي إضافة Face ID'
           npm run build
       - name: إنشاء مشروع iOS
         script: |
