@@ -576,7 +576,7 @@ function settings(){
    <p class="note">أي حركة لم تُخصَّص لقناة تفتح قائمة الخيارات الكاملة.</p>
    <div class="sec">جهات الاتصال</div>
    <div class="card"><button class="prow" type="button" id="langRow"><span class="sic" style="background:#2b6fd6">🌐</span><span class="grow">اللغة · Language<small data-raw>${window.LANG==="en"?"English":"العربية"}</small></span><span class="chev">‹</span></button></div>
-   ${NATIVE?`<div class="card"><button class="prow" type="button" id="proRow"><span class="sic" style="background:linear-gradient(145deg,#f4c95d,#d9a520)">👑</span><span class="grow">اتصال سريع برو<small>${isPro()?"مفعّل — شكراً لدعمك ❤️":"أسماء بلا حدود وكل الخطوط — مرة وحدة للأبد"}</small></span><span class="chev">‹</span></button></div>`:""}
+   ${NATIVE?`<div class="card"><button class="prow" type="button" id="proRow"><span class="sic" style="background:linear-gradient(145deg,#f4c95d,#d9a520)">👑</span><span class="grow">اتصال سريع برو<small>${isPro()?"مفعّل — شكراً لدعمك ❤️":"أسماء بلا حدود وكل الخطوط — مرة وحدة للأبد"}</small></span><span class="chev">‹</span></button><button class="prow" type="button" id="vaultRow"><span class="sic" style="background:#3d4a63">🔐</span><span class="grow">الخزنة السرّية<small>${isPro()?"أسماء مخفية بدون أي أثر — أو اضغط مطوّلاً على اسم الصفحة":"أخفِ أسماء تختارها بدون أي أثر · 👑 برو"}</small></span><span class="chev">‹</span></button></div>`:""}
    <div class="card"><button class="prow" type="button" id="impRow"><span class="sic" style="background:#2fa84f">${PERSON}</span><span class="grow">استيراد من جهات الاتصال<small>أضف أسماء من جوالك دفعة وحدة</small></span><span class="chev">‹</span></button></div>
    <div class="sec">النسخ الاحتياطي</div>
    <div class="card"><button class="prow" type="button" id="bkFile"><span class="sic" style="background:#1fa463">⬆</span><span class="grow">حفظ نسخة في Google Drive أو الملفات<small>${S.lastBk?"آخر نسخة: "+ago(S.lastBk):"ما أخذت نسخة للحين"}</small></span><span class="chev">‹</span></button>
@@ -594,6 +594,7 @@ function settings(){
   $("#hideRow").onclick=()=>{S.ui=S.ui||{};S.ui.hide=!S.ui.hide;save();settings();toast(S.ui.hide?"تم إخفاء الأسماء":"الأسماء ظاهرة")};
   const lr=$("#langRow");if(lr)lr.onclick=()=>setLang(window.LANG==="en"?"ar":"en");
   const pr=$("#proRow");if(pr)pr.onclick=()=>proSheet();
+  const vr=$("#vaultRow");if(vr)vr.onclick=()=>{if(!isPro())return proSheet("الخزنة السرّية من مميزات برو.");close();setTimeout(openVault,250)};
   $("#impRow").onclick=()=>pickContacts(true,(list,o)=>importSheet(list,o));
   $("#shapeRow").onclick=()=>{S.ui=S.ui||{};const o=["circle","round","square"];S.ui.shape=o[(o.indexOf(S.ui.shape||"circle")+1)%3];save();applyUI();settings()};
   $("#d3Row").onclick=()=>{S.ui=S.ui||{};S.ui.d3=S.ui.d3===false;save();applyUI();settings();toast(S.ui.d3?"الأيقونات صارت 3D":"رجعت الأيقونات مسطحة")};
