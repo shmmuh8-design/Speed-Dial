@@ -391,7 +391,7 @@ function sheet(c,inV){
   $("#cp").onclick=()=>{const n=c.phone||"";if(!n)return toast("لا يوجد رقم");(navigator.clipboard?navigator.clipboard.writeText(n):Promise.reject()).then(()=>toast("تم نسخ الرقم"),()=>toast(n))};
 }
 function form(orig,pageId,priv){
-  const c=orig?{...orig}:{id:uid(),name:"",color:Math.floor(Math.random()*AV.length),page:pageId,priv:!!priv};const fromV=VOPEN;
+  const fromV=VOPEN;const c=orig?{...orig}:{id:uid(),name:"",color:Math.floor(Math.random()*AV.length),page:pageId,priv:!!priv};
   open(`<form id="f"><b style="font-family:var(--display);font-size:1.2rem;display:block;margin-bottom:10px">${orig?"تعديل الاسم":"اسم جديد"}</b>
    <div class="phbox"><button type="button" class="pav" id="f_av" aria-label="اختيار صورة">${avatar(c,1)}<i>📷</i></button>
     <div class="grow"><button class="btn pri" type="button" id="f_gal">🖼️ صورة من الاستوديو</button><button class="btn" type="button" id="f_nop"${c.photo?"":" hidden"}>حذف الصورة</button></div></div>
@@ -401,7 +401,7 @@ function form(orig,pageId,priv){
    <div class="two">${FIELDS.map(([k,l,p])=>`<div${k==="phone"||k==="wa"?' style="grid-column:1/-1"':""}><label class="l" for="f_${k}">${l}</label><input class="f ltr" id="f_${k}" placeholder="${p}" inputmode="${k==="phone"?"tel":"text"}" value="${esc(c[k])}"></div>`).join("")}</div>
    <label class="l">الخلفية — لون أو تدرّج (إذا ما فيه صورة)</label><div class="colors" id="avc">${AV.map((x,j)=>`<button type="button" data-v="${j}" class="${j===c.color&&c.grad==null&&!c.photo?"sel":""}" style="background:${x}" aria-label="لون ${j+1}"></button>`).join("")}</div>
    <div class="grads" id="avg">${GR.map((x,j)=>`<button type="button" data-g="${j}" class="${j===c.grad&&!c.photo?"sel":""}" style="background:${x}" aria-label="تدرج ${j+1}"></button>`).join("")}</div>
-   <button class="prow" type="button" id="f_priv" style="margin-top:12px;width:100%"><span class="sic" style="background:#3d4a63">🔐</span><span class="grow">نقل إلى الخزنة السرّية<small>يختفي تماماً من الصفحات وإعادة الاتصال${isPro()?"":" · 👑 برو"}</small></span><span class="chev" id="f_privv">${c.priv&&isPro()?"●":"○"}</span></button>
+   ${(fromV||c.priv)&&isPro()?`<button class="prow" type="button" id="f_priv" style="margin-top:12px;width:100%"><span class="sic" style="background:#3d4a63">🔐</span><span class="grow">نقل إلى الخزنة السرّية<small>يختفي تماماً من الصفحات وإعادة الاتصال${isPro()?"":" · 👑 برو"}</small></span><span class="chev" id="f_privv">${c.priv?"●":"○"}</span></button>`:""}
    <input type="file" id="f_photo" accept="image/*" hidden>
    <div class="row"><button class="btn pri" type="submit">حفظ</button>${orig?`<button class="btn danger" type="button" id="del">حذف</button>`:""}<button class="btn" type="button" id="cn">إلغاء</button></div></form>`);
   const redraw=()=>{$("#f_av .av").outerHTML=avatar(c,1);$("#f_nop").hidden=!c.photo;layer.querySelectorAll("#avc button").forEach(x=>x.classList.toggle("sel",!c.photo&&c.grad==null&&+x.dataset.v===c.color));layer.querySelectorAll("#avg button").forEach(x=>x.classList.toggle("sel",!c.photo&&+x.dataset.g===c.grad))};
@@ -411,7 +411,7 @@ function form(orig,pageId,priv){
   $("#f_nop").onclick=()=>{c.photo="";redraw();toast("تم حذف الصورة")};
   $("#f_photo").onchange=e=>{const file=e.target.files[0];if(file)shrink(file,240,u=>{c.photo=u;redraw();toast("تمت إضافة الصورة")},true)};
   $("#cn").onclick=close;
-  $("#f_priv").onclick=()=>{if(!isPro()){close();return proSheet("الخزنة السرّية من مميزات برو.")}c.priv=!c.priv;$("#f_privv").textContent=c.priv?"●":"○";toast(c.priv?"بينتقل للخزنة بعد الحفظ":"بيرجع للصفحات بعد الحفظ")};
+  if($("#f_priv"))$("#f_priv").onclick=()=>{if(!isPro()){close();return proSheet("الخزنة السرّية من مميزات برو.")}c.priv=!c.priv;$("#f_privv").textContent=c.priv?"●":"○";toast(c.priv?"بينتقل للخزنة بعد الحفظ":"بيرجع للصفحات بعد الحفظ")};
   if(orig)$("#del").onclick=e=>{if(e.target.dataset.sure){S.contacts=S.contacts.filter(x=>x.id!==c.id);save();close();render(true);toast("تم الحذف")}else{e.target.dataset.sure=1;e.target.textContent="تأكيد الحذف"}};
   $("#f_pick").onclick=()=>pickContacts(false,list=>{const x=list[0];if(!x)return;$("#f_name").value=x.name||"";$("#f_phone").value=x.phone||"";if(x.photo){c.photo=x.photo;redraw()}toast("تم جلب "+(x.name||"الجهة"))});
   $("#f").onsubmit=e=>{e.preventDefault();c.name=$("#f_name").value.trim();c.page=$("#f_page").value;
@@ -423,27 +423,46 @@ function form(orig,pageId,priv){
 
 /* ---------- secret vault (Pro) ---------- */
 function vaultHint(){open(`<div style="text-align:center"><div style="font-size:3rem">🔐</div><b style="font-family:var(--display);font-size:1.25rem;display:block">الخزنة السرّية</b>
-  <p class="note" style="font-size:.95rem">الاسم اختفى تماماً من الصفحات وإعادة الاتصال.<br>عشان تفتح الخزنة: <b>اضغط مطوّلاً على اسم الصفحة</b> فوق.</p></div>
+  <p class="note" style="font-size:.95rem">الاسم اختفى تماماً من الصفحات وإعادة الاتصال.<br>عشان تفتح الخزنة: افتح <b>لوحة الاتصال</b> واكتب <b dir="ltr">*${esc(S.vcode||"")}#</b> واضغط اتصال.</p></div>
   <div class="row"><button class="btn pri" type="button" id="cn">فهمت</button></div>`);$("#cn").onclick=close}
 async function vaultAuth(){const B=PL("NativeBiometric");if(!B)return true;
   try{const r=await B.isAvailable();if(!r||!r.isAvailable)return true}catch(e){return true}
   try{await B.verifyIdentity({reason:"افتح الخزنة",title:"الخزنة السرّية",useFallback:true});return true}catch(e){return false}}
-async function openVault(){if(!isPro())return;if(!(await vaultAuth()))return;vault()}
+async function openVault(){if(!isPro())return;if(!S.vcode)return vaultSetup(vault);if(!(await vaultAuth()))return;vault()}
+function vaultSetup(after){open(`<div style="text-align:center"><div style="font-size:3rem">🔐</div><b style="font-family:var(--display);font-size:1.25rem;display:block">الخزنة السرّية — وضع التمويه</b>
+  <p class="note" style="font-size:.95rem">الخزنة ما تظهر في أي مكان بالتطبيق. تفتحها بس إنت، من <b>لوحة الاتصال</b> بكتابة رمزك السرّي بين <b dir="ltr">*</b> و <b dir="ltr">#</b> ثم اتصال.</p></div>
+  <label class="l" for="v_code">الرمز السرّي (4 أرقام أو أكثر)</label><input class="f ltr" id="v_code" inputmode="numeric" maxlength="8" value="${esc(S.vcode||"")}" placeholder="مثال: 1234">
+  <p class="note" id="v_prev" dir="ltr" style="text-align:center;font-size:1.3rem;font-weight:800"></p>
+  <button class="prow" type="button" id="v_long" style="width:100%"><span class="sic" style="background:#3d4a63">👆</span><span class="grow">الفتح بضغطة طويلة على اسم الصفحة<small>أسهل، بس ممكن أحد يكتشفها بالصدفة</small></span><span class="chev" id="v_longv">${S.vlong?"●":"○"}</span></button>
+  <p class="note">⚠️ احفظ رمزك. لو نسيته، ما فيه طريقة تفتح فيها الخزنة.</p>
+  <div class="row"><button class="btn pri" type="button" id="v_ok">حفظ</button><button class="btn" type="button" id="cn">إلغاء</button></div>`);
+  let lg=!!S.vlong;const pv=()=>{const v=$("#v_code").value.replace(/\D/g,"");$("#v_code").value=v;$("#v_prev").textContent=v?"*"+v+"#":""};pv();
+  $("#v_code").oninput=pv;$("#v_long").onclick=()=>{lg=!lg;$("#v_longv").textContent=lg?"●":"○"};
+  $("#cn").onclick=close;
+  $("#v_ok").onclick=()=>{const v=$("#v_code").value;if(v.length<4)return toast("الرمز لازم 4 أرقام أو أكثر");S.vcode=v;S.vlong=lg;save();toast("انحفظ ✅ افتح الخزنة بكتابة *"+v+"# في لوحة الاتصال");close();if(after)setTimeout(after,300)}}
 function vault(){VOPEN=true;const L=S.contacts.filter(vlt);
   open(`<b style="font-family:var(--display);font-size:1.25rem;display:block;margin-bottom:4px">🔐 الخزنة السرّية</b>
    <p class="note" style="margin-top:0">${L.length?L.length+" "+(L.length===1?"اسم":"أسماء")+" — ما تظهر في أي مكان ثاني":"الخزنة فاضية"}</p>
    <div class="grid vgrid">${L.map(c=>`<button class="tile" type="button" data-v="${c.id}">${avatar(c,1)}<span class="nm" data-raw>${esc(c.name)}</span></button>`).join("")}
     <button class="tile add" type="button" id="vAdd"><div class="av">+</div><span class="nm">إضافة</span></button></div>
+   <button class="prow" type="button" id="vSet" style="width:100%"><span class="sic" style="background:#3d4a63">⚙️</span><span class="grow">إعدادات الخزنة<small>الرمز السرّي وطريقة الفتح</small></span><span class="chev">‹</span></button>
    <div class="row"><button class="btn" type="button" id="cn">قفل الخزنة</button></div>`);
   layer.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{const c=S.contacts.find(x=>x.id===b.dataset.v);if(c)sheet(c,1)});
-  $("#vAdd").onclick=()=>{form(null,(S.pages[cur]||S.pages[0]).id,true)};
+  $("#vAdd").onclick=()=>{const O=S.contacts.filter(x=>!vlt(x)&&!x.ex);open(`<b style="font-family:var(--display);font-size:1.15rem;display:block;margin-bottom:8px">🔐 إضافة للخزنة</b>
+     <button class="prow" type="button" id="vNew" style="width:100%"><span class="sic" style="background:#2fa84f">＋</span><span class="grow">اسم جديد</span><span class="chev">‹</span></button>
+     ${O.length?`<p class="note">أو انقل اسم موجود من الصفحات:</p><div class="grid vgrid">${O.map(c=>`<button class="tile" type="button" data-m="${c.id}">${avatar(c,1)}<span class="nm" data-raw>${esc(c.name)}</span></button>`).join("")}</div>`:""}
+     <div class="row"><button class="btn" type="button" id="cn">رجوع</button></div>`);
+    $("#vNew").onclick=()=>{VOPEN=true;form(null,(S.pages[cur]||S.pages[0]).id,true)};
+    layer.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{const c=S.contacts.find(x=>x.id===b.dataset.m);if(c){c.priv=true;save();render(true);toast("انتقل للخزنة 🔐");vault()}});
+    $("#cn").onclick=vault};
+  $("#vSet").onclick=()=>vaultSetup(vault);
   $("#cn").onclick=()=>{VOPEN=false;close()}}
 (function(){let tm=null,sx=0,sy=0;const end=()=>{clearTimeout(tm);tm=null};
-  pager.addEventListener("touchstart",e=>{const h=e.target.closest("[data-vault]");if(!h||!isPro())return;const t=e.touches[0];sx=t.clientX;sy=t.clientY;
+  pager.addEventListener("touchstart",e=>{const h=e.target.closest("[data-vault]");if(!h||!isPro()||!S.vlong)return;const t=e.touches[0];sx=t.clientX;sy=t.clientY;
     tm=setTimeout(()=>{tm=null;if(navigator.vibrate)navigator.vibrate(15);openVault()},800)},{passive:true});
   pager.addEventListener("touchmove",e=>{if(!tm)return;const t=e.touches[0];if(Math.abs(t.clientX-sx)>10||Math.abs(t.clientY-sy)>10)end()},{passive:true});
   pager.addEventListener("touchend",end);pager.addEventListener("touchcancel",end);
-  pager.addEventListener("contextmenu",e=>{if(e.target.closest("[data-vault]")){e.preventDefault();if(isPro()&&!tm)openVault()}});
+  pager.addEventListener("contextmenu",e=>{if(e.target.closest("[data-vault]")&&isPro()&&S.vlong){e.preventDefault();if(!tm)openVault()}});
 })();
 
 /* ---------- contacts import ---------- */
@@ -552,7 +571,7 @@ function dialer(){
   el.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{num+=b.dataset.d;show()});
   $("#dPlus").onclick=()=>{num+="+";show()};
   $("#dDel").onclick=()=>{num=num.slice(0,-1);show()};
-  $("#dCall").onclick=()=>{if(!num)return toast("اكتب رقماً أولاً");location.href="tel:"+num};
+  $("#dCall").onclick=()=>{if(!num)return toast("اكتب رقماً أولاً");if(isPro()&&S.vcode&&num==="*"+S.vcode+"#"){num="";show();el.hidden=true;return openVault()}location.href="tel:"+num};
 }
 
 /* ---------- settings screen ---------- */
@@ -576,7 +595,7 @@ function settings(){
    <p class="note">أي حركة لم تُخصَّص لقناة تفتح قائمة الخيارات الكاملة.</p>
    <div class="sec">جهات الاتصال</div>
    <div class="card"><button class="prow" type="button" id="langRow"><span class="sic" style="background:#2b6fd6">🌐</span><span class="grow">اللغة · Language<small data-raw>${window.LANG==="en"?"English":"العربية"}</small></span><span class="chev">‹</span></button></div>
-   ${NATIVE?`<div class="card"><button class="prow" type="button" id="proRow"><span class="sic" style="background:linear-gradient(145deg,#f4c95d,#d9a520)">👑</span><span class="grow">اتصال سريع برو<small>${isPro()?"مفعّل — شكراً لدعمك ❤️":"أسماء بلا حدود وكل الخطوط — مرة وحدة للأبد"}</small></span><span class="chev">‹</span></button><button class="prow" type="button" id="vaultRow"><span class="sic" style="background:#3d4a63">🔐</span><span class="grow">الخزنة السرّية<small>${isPro()?"أسماء مخفية بدون أي أثر — أو اضغط مطوّلاً على اسم الصفحة":"أخفِ أسماء تختارها بدون أي أثر · 👑 برو"}</small></span><span class="chev">‹</span></button></div>`:""}
+   ${NATIVE?`<div class="card"><button class="prow" type="button" id="proRow"><span class="sic" style="background:linear-gradient(145deg,#f4c95d,#d9a520)">👑</span><span class="grow">اتصال سريع برو<small>${isPro()?"مفعّل — شكراً لدعمك ❤️":"أسماء بلا حدود وكل الخطوط — مرة وحدة للأبد"}</small></span><span class="chev">‹</span></button>${isPro()&&S.vcode?"":`<button class="prow" type="button" id="vaultRow"><span class="sic" style="background:#3d4a63">🔐</span><span class="grow">الخزنة السرّية<small>${isPro()?"اضبط رمزك السرّي — بعدها يختفي هذا السطر":"أخفِ أسماء تختارها بدون أي أثر · 👑 برو"}</small></span><span class="chev">‹</span></button>`}</div>`:""}
    <div class="card"><button class="prow" type="button" id="impRow"><span class="sic" style="background:#2fa84f">${PERSON}</span><span class="grow">استيراد من جهات الاتصال<small>أضف أسماء من جوالك دفعة وحدة</small></span><span class="chev">‹</span></button></div>
    <div class="sec">النسخ الاحتياطي</div>
    <div class="card"><button class="prow" type="button" id="bkFile"><span class="sic" style="background:#1fa463">⬆</span><span class="grow">حفظ نسخة في Google Drive أو الملفات<small>${S.lastBk?"آخر نسخة: "+ago(S.lastBk):"ما أخذت نسخة للحين"}</small></span><span class="chev">‹</span></button>
@@ -594,7 +613,7 @@ function settings(){
   $("#hideRow").onclick=()=>{S.ui=S.ui||{};S.ui.hide=!S.ui.hide;save();settings();toast(S.ui.hide?"تم إخفاء الأسماء":"الأسماء ظاهرة")};
   const lr=$("#langRow");if(lr)lr.onclick=()=>setLang(window.LANG==="en"?"ar":"en");
   const pr=$("#proRow");if(pr)pr.onclick=()=>proSheet();
-  const vr=$("#vaultRow");if(vr)vr.onclick=()=>{if(!isPro())return proSheet("الخزنة السرّية من مميزات برو.");close();setTimeout(openVault,250)};
+  const vr=$("#vaultRow");if(vr)vr.onclick=()=>{if(!isPro())return proSheet("الخزنة السرّية من مميزات برو.");close();setTimeout(()=>vaultSetup(vault),250)};
   $("#impRow").onclick=()=>pickContacts(true,(list,o)=>importSheet(list,o));
   $("#shapeRow").onclick=()=>{S.ui=S.ui||{};const o=["circle","round","square"];S.ui.shape=o[(o.indexOf(S.ui.shape||"circle")+1)%3];save();applyUI();settings()};
   $("#d3Row").onclick=()=>{S.ui=S.ui||{};S.ui.d3=S.ui.d3===false;save();applyUI();settings();toast(S.ui.d3?"الأيقونات صارت 3D":"رجعت الأيقونات مسطحة")};
