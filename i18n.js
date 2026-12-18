@@ -11,6 +11,11 @@
 })();
 
 const I18N={
+  'حساباتي البنكية':'My bank accounts','مشفّرة برمز منفصل — لك بروحك':'Encrypted with a separate code — just for you',
+  'إضافة حساب أو بطاقة':'Add account or card','🔒 قفل':'🔒 Lock','رجوع للخزنة':'Back to vault','رجوع':'Back','فتح':'Open','إنشاء':'Create','حفظ':'Save','إلغاء':'Cancel',
+  'اسم البنك':'Bank name','اسم صاحب الحساب':'Account holder','رقم الحساب / البطاقة':'Account / card number','اسم المستخدم (البنك الإلكتروني)':'Online banking username','الرقم السري':'PIN / password','ملاحظة':'Note',
+  '🏦 حساب':'🏦 Account','💳 بطاقة':'💳 Card','✏️ تعديل':'✏️ Edit','🗑️ حذف':'🗑️ Delete','نسخ':'Copy','حذف':'Delete',
+  'رمز الحسابات':'Accounts code','أعد كتابة الرمز':'Repeat the code','ما فيه حسابات للحين':'No accounts yet','حساب جديد':'New account',
   'اتصال سريع':'Speed Dial','المفضلة':'Favorites','العائلة':'Family','الأصدقاء':'Friends','العمل':'Work','الأقارب':'Relatives','أخرى':'Other','الجيران':'Neighbors','خدمات ضرورية':'Essential services',
   'اسم':'name','أسماء':'names','إضافة':'Add','تعديل':'Edit','تم':'Done','مسح':'Clear','تأكيد المسح':'Confirm clear','الإعدادات':'Settings',
   'تغيير اسم الصفحة':'Rename page','إخفاء الأسماء':'Hide names','إعادة الاتصال':'Recent',

@@ -375,7 +375,7 @@ pager.addEventListener("pointerdown",e=>{longFired=false;clearTimeout(pressT);co
 
 /* ---------- sheets ---------- */
 function open(html){layer.innerHTML=`<div class="scrim"><div class="sheet" role="dialog">${html}</div></div>`;layer.querySelector(".scrim").onclick=e=>{if(e.target.classList.contains("scrim"))close()}}
-function close(){layer.innerHTML="";VOPEN=false}
+function close(){layer.innerHTML="";VOPEN=false;if(typeof bkLock==="function")bkLock()}
 function sheet(c,inV){
   const opts=ORDER.map(k=>{const s=SVC[k];const val=valOf(c,k);
     const ic=`<span class="ic" style="background:${s.c}${k==="sc"?";color:#111":""}"><svg viewBox="0 0 24 24">${s.i}</svg></span>${s.n}`;
@@ -445,6 +445,7 @@ function vault(){VOPEN=true;const L=S.contacts.filter(vlt);
    <p class="note" style="margin-top:0">${L.length?L.length+" "+(L.length===1?"اسم":"أسماء")+" — ما تظهر في أي مكان ثاني":"الخزنة فاضية"}</p>
    <div class="grid vgrid">${L.map(c=>`<button class="tile" type="button" data-v="${c.id}">${avatar(c,1)}<span class="nm" data-raw>${esc(c.name)}</span></button>`).join("")}
     <button class="tile add" type="button" id="vAdd"><div class="av">+</div><span class="nm">إضافة</span></button></div>
+   <button class="prow" type="button" id="vBank" style="width:100%"><span class="sic" style="background:#1f5f8b">💳</span><span class="grow">حساباتي البنكية<small>مشفّرة برمز منفصل — لك بروحك</small></span><span class="chev">‹</span></button>
    <button class="prow" type="button" id="vSet" style="width:100%"><span class="sic" style="background:#3d4a63">⚙️</span><span class="grow">إعدادات الخزنة<small>الرمز السرّي وطريقة الفتح</small></span><span class="chev">‹</span></button>
    <div class="row"><button class="btn" type="button" id="cn">قفل الخزنة</button></div>`);
   layer.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{const c=S.contacts.find(x=>x.id===b.dataset.v);if(c)sheet(c,1)});
@@ -456,7 +457,71 @@ function vault(){VOPEN=true;const L=S.contacts.filter(vlt);
     layer.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{const c=S.contacts.find(x=>x.id===b.dataset.m);if(c){c.priv=true;save();render(true);toast("انتقل للخزنة 🔐");vault()}});
     $("#cn").onclick=vault};
   $("#vSet").onclick=()=>vaultSetup(vault);
+  $("#vBank").onclick=bankGate;
   $("#cn").onclick=()=>{VOPEN=false;close()}}
+/* ---------- bank accounts — inside the secret vault, AES-GCM encrypted with a separate code (never stored) ---------- */
+let BK=null,BKEY=null,BTRY=0,BWAIT=0;
+const bte=new TextEncoder(),btd=new TextDecoder();
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function bkDerive(pin,salt){const k=await crypto.subtle.importKey("raw",bte.encode(pin),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:310000,hash:"SHA-256"},k,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+async function bkSave(){const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},BKEY,bte.encode(JSON.stringify(BK)));
+  S.bank={v:1,salt:S.bank.salt,iv:b64(iv),ct:b64(ct)};save()}
+function bkLock(){BK=null;BKEY=null}
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&BK){bkLock();if(layer.querySelector("[data-bank]"))close()}});
+const bkHead=t=>`<b data-bank style="font-family:var(--display);font-size:1.2rem;display:block;margin-bottom:6px">💳 ${t}</b>`;
+function bankGate(){if(!crypto.subtle)return toast("الجهاز ما يدعم التشفير");
+  if(BK)return bankList();
+  if(!S.bank)return bankSetup();
+  open(`${bkHead("حساباتي البنكية")}<p class="note" style="margin-top:0">🔒 مقفلة ومشفّرة. اكتب رمز الحسابات.</p>
+   <input class="f ltr" id="bk_pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="••••••" style="text-align:center;font-size:1.4rem;letter-spacing:.3em">
+   <div class="row"><button class="btn pri" type="button" id="bk_go">فتح</button><button class="btn" type="button" id="cn">رجوع</button></div>`);
+  const go=async()=>{if(Date.now()<BWAIT)return toast("محاولات كثيرة — انتظر "+Math.ceil((BWAIT-Date.now())/1000)+" ثانية");
+    const pin=$("#bk_pin").value;if(!pin)return;$("#bk_go").disabled=true;
+    try{const key=await bkDerive(pin,ub64(S.bank.salt));
+      const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:ub64(S.bank.iv)},key,ub64(S.bank.ct));
+      BK=JSON.parse(btd.decode(pt));BKEY=key;BTRY=0;bankList()}
+    catch(e){BTRY++;if(BTRY>=5){BWAIT=Date.now()+60000;BTRY=0}toast("الرمز غلط ❌");const b=$("#bk_go");if(b)b.disabled=false;const i=$("#bk_pin");if(i){i.value="";i.focus()}}};
+  $("#bk_go").onclick=go;$("#bk_pin").onkeydown=e=>{if(e.key==="Enter")go()};$("#cn").onclick=()=>{bkLock();vault()};setTimeout(()=>$("#bk_pin")?.focus(),250)}
+function bankSetup(){open(`${bkHead("حساباتي البنكية — أول مرة")}
+  <p class="note" style="margin-top:0">اختر <b>رمز الحسابات</b> (6 أرقام أو أكثر)، ويكون غير رمز الخزنة. كل البيانات تنشفّر فيه وتنحفظ على جوالك بس.</p>
+  <label class="l" for="bk_a">رمز الحسابات</label><input class="f ltr" id="bk_a" type="password" inputmode="numeric" autocomplete="off" maxlength="12">
+  <label class="l" for="bk_b">أعد كتابة الرمز</label><input class="f ltr" id="bk_b" type="password" inputmode="numeric" autocomplete="off" maxlength="12">
+  <p class="note">⚠️ الرمز ما ينحفظ في أي مكان. لو نسيته، ما فيه أي طريقة ترجع الحسابات.</p>
+  <div class="row"><button class="btn pri" type="button" id="bk_ok">إنشاء</button><button class="btn" type="button" id="cn">رجوع</button></div>`);
+  $("#cn").onclick=vault;
+  $("#bk_ok").onclick=async()=>{const a=$("#bk_a").value,b=$("#bk_b").value;
+    if(!/^\d{6,12}$/.test(a))return toast("الرمز لازم 6 أرقام أو أكثر");if(a!==b)return toast("الرمزين مو نفس بعض");
+    const salt=crypto.getRandomValues(new Uint8Array(16));BKEY=await bkDerive(a,salt);BK=[];S.bank={v:1,salt:b64(salt)};await bkSave();toast("جاهزة 🔒");bankList()}}
+const bkMask=s=>{s=String(s||"");return s.length>4?"•••• "+s.slice(-4):s};
+function bankList(){if(!BK)return bankGate();
+  open(`${bkHead("حساباتي البنكية")}<p class="note" style="margin-top:0">${BK.length?BK.length+" "+(BK.length===1?"حساب":"حسابات")+" · مشفّرة 🔒":"ما فيه حسابات للحين"}</p>
+   ${BK.map((a,i)=>`<button class="prow" type="button" data-bi="${i}"><span class="sic" style="background:#1f5f8b">${a.t==="card"?"💳":"🏦"}</span><span class="grow">${esc(a.bank||"بدون اسم")}<small dir="ltr" style="text-align:right;display:block">${esc(bkMask(a.no))}</small></span><span class="chev">‹</span></button>`).join("")}
+   <button class="prow" type="button" id="bk_add"><span class="sic" style="background:#2fa84f">＋</span><span class="grow">إضافة حساب أو بطاقة</span><span class="chev">‹</span></button>
+   <div class="row"><button class="btn" type="button" id="bk_lock">🔒 قفل</button><button class="btn" type="button" id="cn">رجوع للخزنة</button></div>`);
+  layer.querySelectorAll("[data-bi]").forEach(b=>b.onclick=()=>bankView(+b.dataset.bi));
+  $("#bk_add").onclick=()=>bankForm(-1);$("#bk_lock").onclick=()=>{bkLock();close();toast("انقفلت 🔒")};$("#cn").onclick=()=>{bkLock();vault()}}
+const bkF=[["bank","اسم البنك","مثال: بنك مسقط",""],["name","اسم صاحب الحساب","",""],["no","رقم الحساب / البطاقة","","ltr"],["iban","IBAN","OM..","ltr"],["user","اسم المستخدم (البنك الإلكتروني)","","ltr"],["pin","الرقم السري","","ltr"],["note","ملاحظة","",""]];
+function bankView(i){const a=BK[i];if(!a)return bankList();
+  open(`${bkHead(esc(a.bank||"حساب"))}
+   ${bkF.filter(f=>f[0]!=="bank"&&a[f[0]]).map(f=>`<div class="prow" style="cursor:default"><span class="grow">${f[1]}<small dir="${f[3]||"auto"}" style="text-align:right;display:block;font-size:1.05rem;color:var(--ink)" ${f[0]==="pin"?'id="bk_pv"':""}>${f[0]==="pin"?"••••":esc(a[f[0]])}</small></span>
+     ${f[0]==="pin"?`<button class="btn" type="button" id="bk_show">👁</button>`:""}${f[0]!=="note"&&f[0]!=="name"?`<button class="btn" type="button" data-cp="${f[0]}">نسخ</button>`:""}</div>`).join("")}
+   <div class="row"><button class="btn" type="button" id="bk_ed">✏️ تعديل</button><button class="btn" type="button" id="bk_del">🗑️ حذف</button><button class="btn" type="button" id="cn">رجوع</button></div>`);
+  let shown=false,tm;const sh=$("#bk_show");if(sh)sh.onclick=()=>{shown=!shown;$("#bk_pv").textContent=shown?a.pin:"••••";clearTimeout(tm);if(shown)tm=setTimeout(()=>{const p=$("#bk_pv");if(p)p.textContent="••••";shown=false},10000)};
+  layer.querySelectorAll("[data-cp]").forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(String(a[b.dataset.cp]));toast("انتسخ ✅")}catch(e){toast("ما قدرت أنسخ")}});
+  $("#bk_ed").onclick=()=>bankForm(i);$("#cn").onclick=bankList;
+  $("#bk_del").onclick=()=>{open(`${bkHead("حذف «"+esc(a.bank||"الحساب")+"»؟")}<p class="note">ما تقدر ترجعه بعد الحذف.</p><div class="row"><button class="btn pri" type="button" id="bk_y" style="background:#c0392b;border-color:#c0392b">حذف</button><button class="btn" type="button" id="cn">إلغاء</button></div>`);
+    $("#cn").onclick=()=>bankView(i);$("#bk_y").onclick=async()=>{BK.splice(i,1);await bkSave();toast("انحذف");bankList()}}}
+function bankForm(i){const a=i>=0?BK[i]:{t:"acct"};
+  open(`${bkHead(i>=0?"تعديل":"حساب جديد")}
+   <div class="row" style="margin-top:0"><button class="btn ${a.t!=="card"?"pri":""}" type="button" data-tt="acct">🏦 حساب</button><button class="btn ${a.t==="card"?"pri":""}" type="button" data-tt="card">💳 بطاقة</button></div>
+   ${bkF.map(f=>`<label class="l" for="bk_${f[0]}">${f[1]}</label><input class="f ${f[3]}" id="bk_${f[0]}" autocomplete="off" autocapitalize="off" spellcheck="false" ${f[0]==="pin"?'type="password"':""} placeholder="${f[2]}" value="${esc(a[f[0]]||"")}">`).join("")}
+   <div class="row"><button class="btn pri" type="button" id="bk_sv">حفظ</button><button class="btn" type="button" id="cn">إلغاء</button></div>`);
+  let t=a.t||"acct";layer.querySelectorAll("[data-tt]").forEach(b=>b.onclick=()=>{t=b.dataset.tt;layer.querySelectorAll("[data-tt]").forEach(x=>x.classList.toggle("pri",x===b))});
+  $("#cn").onclick=()=>i>=0?bankView(i):bankList();
+  $("#bk_sv").onclick=async()=>{const n={t};bkF.forEach(f=>{const v=$("#bk_"+f[0]).value.trim();if(v)n[f[0]]=v});
+    if(!n.bank&&!n.no)return toast("اكتب اسم البنك أو الرقم");if(i>=0)BK[i]=n;else BK.push(n);await bkSave();toast("انحفظ مشفّر 🔒");bankList()}}
 (function(){let tm=null,sx=0,sy=0;const end=()=>{clearTimeout(tm);tm=null};
   pager.addEventListener("touchstart",e=>{const h=e.target.closest("[data-vault]");if(!h||!isPro()||!S.vlong)return;const t=e.touches[0];sx=t.clientX;sy=t.clientY;
     tm=setTimeout(()=>{tm=null;if(navigator.vibrate)navigator.vibrate(15);openVault()},800)},{passive:true});
