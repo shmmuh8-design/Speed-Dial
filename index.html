@@ -425,7 +425,7 @@ function form(orig,pageId,priv){
 function vaultHint(){open(`<div style="text-align:center"><div style="font-size:3rem">🔐</div><b style="font-family:var(--display);font-size:1.25rem;display:block">الخزنة السرّية</b>
   <p class="note" style="font-size:.95rem">الاسم اختفى تماماً من الصفحات وإعادة الاتصال.<br>عشان تفتح الخزنة: افتح <b>لوحة الاتصال</b> واكتب <b dir="ltr">*${esc(S.vcode||"")}#</b> واضغط اتصال.</p></div>
   <div class="row"><button class="btn pri" type="button" id="cn">فهمت</button></div>`);$("#cn").onclick=close}
-async function vaultAuth(){const B=PL("NativeBiometric");if(!B)return true;
+async function vaultAuth(){const B=BIO();if(!B)return true;
   try{const r=await B.isAvailable();if(!r||!r.isAvailable)return true}catch(e){return true}
   try{await B.verifyIdentity({reason:"افتح الخزنة",title:"الخزنة السرّية",useFallback:true});return true}catch(e){return false}}
 async function openVault(){if(!isPro())return;if(!S.vcode)return vaultSetup(vault);if(!(await vaultAuth()))return;vault()}
@@ -460,7 +460,11 @@ function vault(){VOPEN=true;const L=S.contacts.filter(vlt);
   $("#vBank").onclick=bankGate;
   $("#cn").onclick=()=>{VOPEN=false;close()}}
 /* ---------- bank accounts — inside the secret vault, AES-GCM encrypted with a separate code (never stored) ---------- */
-let BK=null,BKEY=null,BTRY=0,BWAIT=0;
+let BK=null,BKEY=null,BPIN="",BTRY=0,BWAIT=0;
+const BIO=()=>{if(!NATIVE||!window.Capacitor)return null;try{return Capacitor.Plugins.NativeBiometric||Capacitor.registerPlugin("NativeBiometric")}catch(e){return null}};
+async function bioOK(){const B=BIO();if(!B)return false;try{const r=await B.isAvailable();return !!(r&&r.isAvailable)}catch(e){return false}}
+async function bkUnlock(pin){const key=await bkDerive(pin,ub64(S.bank.salt));
+  const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:ub64(S.bank.iv)},key,ub64(S.bank.ct));BK=JSON.parse(btd.decode(pt));BKEY=key;BPIN=pin;BTRY=0}
 const bte=new TextEncoder(),btd=new TextDecoder();
 const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function bkDerive(pin,salt){const k=await crypto.subtle.importKey("raw",bte.encode(pin),"PBKDF2",false,["deriveKey"]);
@@ -468,20 +472,20 @@ async function bkDerive(pin,salt){const k=await crypto.subtle.importKey("raw",bt
 async function bkSave(){const iv=crypto.getRandomValues(new Uint8Array(12));
   const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},BKEY,bte.encode(JSON.stringify(BK)));
   S.bank={v:1,salt:S.bank.salt,iv:b64(iv),ct:b64(ct)};save()}
-function bkLock(){BK=null;BKEY=null}
+function bkLock(){BK=null;BKEY=null;BPIN=""}
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&BK){bkLock();if(layer.querySelector("[data-bank]"))close()}});
 const bkHead=t=>`<b data-bank style="font-family:var(--display);font-size:1.2rem;display:block;margin-bottom:6px">💳 ${t}</b>`;
 function bankGate(){if(!crypto.subtle)return toast("الجهاز ما يدعم التشفير");
   if(BK)return bankList();
   if(!S.bank)return bankSetup();
+  if(S.bankBio&&!bankGate.skip){bankGate.skip=true;(async()=>{try{const B=BIO();await B.verifyIdentity({reason:"افتح حساباتك البنكية",title:"حساباتي البنكية",useFallback:true});
+      const c=await B.getCredentials({server:"sd.bank"});await bkUnlock(c.password);bankGate.skip=false;bankList()}catch(e){bankGate()}finally{bankGate.skip=false}})();return}
   open(`${bkHead("حساباتي البنكية")}<p class="note" style="margin-top:0">🔒 مقفلة ومشفّرة. اكتب رمز الحسابات.</p>
    <input class="f ltr" id="bk_pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="••••••" style="text-align:center;font-size:1.4rem;letter-spacing:.3em">
    <div class="row"><button class="btn pri" type="button" id="bk_go">فتح</button><button class="btn" type="button" id="cn">رجوع</button></div>`);
   const go=async()=>{if(Date.now()<BWAIT)return toast("محاولات كثيرة — انتظر "+Math.ceil((BWAIT-Date.now())/1000)+" ثانية");
     const pin=$("#bk_pin").value;if(!pin)return;$("#bk_go").disabled=true;
-    try{const key=await bkDerive(pin,ub64(S.bank.salt));
-      const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:ub64(S.bank.iv)},key,ub64(S.bank.ct));
-      BK=JSON.parse(btd.decode(pt));BKEY=key;BTRY=0;bankList()}
+    try{await bkUnlock(pin);bankList()}
     catch(e){BTRY++;if(BTRY>=5){BWAIT=Date.now()+60000;BTRY=0}toast("الرمز غلط ❌");const b=$("#bk_go");if(b)b.disabled=false;const i=$("#bk_pin");if(i){i.value="";i.focus()}}};
   $("#bk_go").onclick=go;$("#bk_pin").onkeydown=e=>{if(e.key==="Enter")go()};$("#cn").onclick=()=>{bkLock();vault()};setTimeout(()=>$("#bk_pin")?.focus(),250)}
 function bankSetup(){open(`${bkHead("حساباتي البنكية — أول مرة")}
@@ -493,15 +497,22 @@ function bankSetup(){open(`${bkHead("حساباتي البنكية — أول م
   $("#cn").onclick=vault;
   $("#bk_ok").onclick=async()=>{const a=$("#bk_a").value,b=$("#bk_b").value;
     if(!/^\d{6,12}$/.test(a))return toast("الرمز لازم 6 أرقام أو أكثر");if(a!==b)return toast("الرمزين مو نفس بعض");
-    const salt=crypto.getRandomValues(new Uint8Array(16));BKEY=await bkDerive(a,salt);BK=[];S.bank={v:1,salt:b64(salt)};await bkSave();toast("جاهزة 🔒");bankList()}}
+    const salt=crypto.getRandomValues(new Uint8Array(16));BKEY=await bkDerive(a,salt);BK=[];BPIN=a;S.bank={v:1,salt:b64(salt)};await bkSave();toast("جاهزة 🔒");bankList()}}
 const bkMask=s=>{s=String(s||"");return s.length>4?"•••• "+s.slice(-4):s};
 function bankList(){if(!BK)return bankGate();
   open(`${bkHead("حساباتي البنكية")}<p class="note" style="margin-top:0">${BK.length?BK.length+" "+(BK.length===1?"حساب":"حسابات")+" · مشفّرة 🔒":"ما فيه حسابات للحين"}</p>
    ${BK.map((a,i)=>`<button class="prow" type="button" data-bi="${i}"><span class="sic" style="background:#1f5f8b">${a.t==="card"?"💳":"🏦"}</span><span class="grow">${esc(a.bank||"بدون اسم")}<small dir="ltr" style="text-align:right;display:block">${esc(bkMask(a.no))}</small></span><span class="chev">‹</span></button>`).join("")}
    <button class="prow" type="button" id="bk_add"><span class="sic" style="background:#2fa84f">＋</span><span class="grow">إضافة حساب أو بطاقة</span><span class="chev">‹</span></button>
+   <button class="prow" type="button" id="bk_bio" hidden><span class="sic" style="background:#3d4a63">👤</span><span class="grow">الفتح ببصمة الوجه<small>بدل ما تكتب الرمز كل مرة — الرمز ينحفظ في سلسلة مفاتيح الآيفون</small></span><span class="chev" id="bk_biov">${S.bankBio?"●":"○"}</span></button>
+   <button class="prow" type="button" id="bk_code"><span class="sic" style="background:#8a6d1f">🔑</span><span class="grow">رمز الحسابات<small id="bk_codev">اضغط عشان تشوفه</small></span></button>
    <div class="row"><button class="btn" type="button" id="bk_lock">🔒 قفل</button><button class="btn" type="button" id="cn">رجوع للخزنة</button></div>`);
   layer.querySelectorAll("[data-bi]").forEach(b=>b.onclick=()=>bankView(+b.dataset.bi));
-  $("#bk_add").onclick=()=>bankForm(-1);$("#bk_lock").onclick=()=>{bkLock();close();toast("انقفلت 🔒")};$("#cn").onclick=()=>{bkLock();vault()}}
+  $("#bk_add").onclick=()=>bankForm(-1);
+  $("#bk_code").onclick=()=>{const v=$("#bk_codev");v.dir="ltr";v.textContent=v.textContent===BPIN?"اضغط عشان تشوفه":BPIN};
+  bioOK().then(ok=>{const b=$("#bk_bio");if(!ok||!b)return;b.hidden=false;b.onclick=async()=>{const B=BIO();
+    try{if(S.bankBio){await B.deleteCredentials({server:"sd.bank"}).catch(()=>{});S.bankBio=false;save();toast("انطفى الفتح ببصمة الوجه")}
+      else{await B.verifyIdentity({reason:"تفعيل الفتح ببصمة الوجه",title:"حساباتي البنكية",useFallback:true});await B.setCredentials({username:"bank",password:BPIN,server:"sd.bank"});S.bankBio=true;save();toast("تفعّل ✅ المرة الجاية تفتح بوجهك")}
+      $("#bk_biov").textContent=S.bankBio?"●":"○"}catch(e){toast("ما تفعّل")}}});$("#bk_lock").onclick=()=>{bkLock();close();toast("انقفلت 🔒")};$("#cn").onclick=()=>{bkLock();vault()}}
 const bkF=[["bank","اسم البنك","مثال: بنك مسقط",""],["name","اسم صاحب الحساب","",""],["no","رقم الحساب / البطاقة","","ltr"],["iban","IBAN","OM..","ltr"],["user","اسم المستخدم (البنك الإلكتروني)","","ltr"],["pin","الرقم السري","","ltr"],["note","ملاحظة","",""]];
 function bankView(i){const a=BK[i];if(!a)return bankList();
   open(`${bkHead(esc(a.bank||"حساب"))}

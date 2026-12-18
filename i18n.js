@@ -11,7 +11,7 @@
 })();
 
 const I18N={
-  'حساباتي البنكية':'My bank accounts','مشفّرة برمز منفصل — لك بروحك':'Encrypted with a separate code — just for you',
+  'حساباتي البنكية':'My bank accounts','الفتح ببصمة الوجه':'Unlock with Face ID','رمز الحسابات':'Accounts code','اضغط عشان تشوفه':'Tap to show','مشفّرة برمز منفصل — لك بروحك':'Encrypted with a separate code — just for you',
   'إضافة حساب أو بطاقة':'Add account or card','🔒 قفل':'🔒 Lock','رجوع للخزنة':'Back to vault','رجوع':'Back','فتح':'Open','إنشاء':'Create','حفظ':'Save','إلغاء':'Cancel',
   'اسم البنك':'Bank name','اسم صاحب الحساب':'Account holder','رقم الحساب / البطاقة':'Account / card number','اسم المستخدم (البنك الإلكتروني)':'Online banking username','الرقم السري':'PIN / password','ملاحظة':'Note',
   '🏦 حساب':'🏦 Account','💳 بطاقة':'💳 Card','✏️ تعديل':'✏️ Edit','🗑️ حذف':'🗑️ Delete','نسخ':'Copy','حذف':'Delete',
